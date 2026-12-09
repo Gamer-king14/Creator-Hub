@@ -1,21 +1,18 @@
 # Creator Hub
 
-Die erste responsive Oberfläche für eine Creator-Community.
+Responsive Oberfläche für eine Creator-Community mit Gruppenbeitritt per zweistelligem Code.
 
-## Enthalten
-- Community-Oberfläche mit Themenkanälen
-- Chat-Vorschau mit lokal gespeicherten Demo-Nachrichten
-- Einsendungsformular für Video-Ideen, Bilder, Audio und unterstützte Videos
-- Creator-Studio mit lokaler Statusverwaltung für Einsendungen
-- Responsive Layout für Smartphone, Tablet und Desktop
+## Aktuelle Vorschau
+- Startfenster: Gruppe beitreten oder als Owner eine Gruppe erstellen
+- Owner kann einen neuen zweistelligen Beitrittscode erzeugen
+- Gruppenname in den Gruppeneinstellungen ändern
+- Chat mit mehreren Themenkanälen
+- Responsive Darstellung für Smartphone, Tablet und Desktop
 
-## Lokal testen
-Öffne `index.html` im Browser oder veröffentliche das Repository über GitHub Pages.
+## Veröffentlichung
+GitHub: **Settings → Pages → Deploy from a branch → main → /(root) → Save**.
 
-## Wichtig: Vorschau, noch kein echter Mehrbenutzerbetrieb
-Diese Version ist ein Frontend-Prototyp. Nachrichten und Einsendungen werden im Browser auf dem jeweiligen Gerät gespeichert. Sie werden nicht mit anderen Mitgliedern geteilt. Es gibt noch keine echte Anmeldung, keine zentralen Datei-Uploads, keine Einladungslinks und keine serverseitig geschützten Moderationsrollen.
+## Wichtige Einschränkung
+Dies ist noch ein Frontend-Prototyp. Gruppen, Code und Nachrichten werden im Browser lokal gespeichert. Ein Beitritt von einem anderen Gerät oder echter gemeinsamer Chat funktioniert noch nicht. Auch Owner-Rechte sind in dieser Vorschau nicht sicher geschützt.
 
-Für den echten Community-Betrieb braucht Creator Hub ein Backend mit Authentifizierung, Datenbank und Realtime-Chat, Datei-Speicher, serverseitig geprüften Rollen und Moderationsaktionen sowie einem Protokoll für Moderationsaktionen. Owner-Rechte dürfen niemals nur durch einen Schalter im Browser geschützt werden.
-
-## Veröffentlichung auf GitHub Pages
-In GitHub: **Settings → Pages → Deploy from a branch → main → /(root) → Save**. Danach erscheint die öffentliche Pages-Adresse im Pages-Bereich des Repositories.
+Ein zweistelliger Code ist leicht zu erraten. Für einen echten Betrieb müssen wir Backend-Anmeldung, serverseitige Rollenprüfung, Rate-Limits, Code-Ablauf und gemeinsame Datenbank/Realtimedienste ergänzen. Der Owner darf nur serverseitig neue Codes erzeugen und Gruppenrechte ändern.
