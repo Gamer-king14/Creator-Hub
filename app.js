@@ -111,7 +111,7 @@ $("#addContactForm").addEventListener("submit",event=>{
   event.preventDefault();
   const code=$("#contactCodeInput").value.trim();
   const stored=readStore("creatorHubGroup",null);
-  if(!/^\\d{2}$/.test(code)){toast("Bitte gib genau zwei Ziffern ein.");return;}
+  if(!/^\d{2}$/.test(code)){toast("Bitte gib genau zwei Ziffern ein.");return;}
   if(!stored||stored.code!==code){toast("Gruppe nicht gefunden. In dieser Vorschau sind Codes nur auf diesem Gerät verfügbar.");return;}
   group={...stored,role:"member"};enterGroup();$("#addContactModal").classList.add("hidden");$("#contactCodeInput").value="";
   toast("Du bist der Gruppe beigetreten!");
@@ -120,7 +120,7 @@ $("#newGroupForm").addEventListener("submit",event=>{
   event.preventDefault();
   const name=$("#newGroupNameInput").value.trim(),code=$("#newGroupCodeInput").value.trim();
   if(!name){toast("Bitte gib einen Gruppennamen ein.");return;}
-  if(!/^\\d{2}$/.test(code)){toast("Der Code muss aus genau zwei Ziffern bestehen.");return;}
+  if(!/^\d{2}$/.test(code)){toast("Der Code muss aus genau zwei Ziffern bestehen.");return;}
   const existing=readStore("creatorHubGroup",null);
   if(existing&&existing.code===code&&existing.id!==group?.id){toast("Dieser Code wird bereits verwendet. Bitte wähle einen anderen.");return;}
   group={id:"g"+Date.now(),name,role:"owner",code};
