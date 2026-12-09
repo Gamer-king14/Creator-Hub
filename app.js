@@ -1,25 +1,153 @@
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const channelInfo={allgemein:["ALLGEMEIN","Der Treffpunkt für deine Gruppe."],ideen:["VIDEO-IDEEN","Sammelt Themen für kommende Videos."],wallpaper:["WALLPAPERS","Teilt Hintergründe und Wallpaper."],sounds:["SOUNDS & RINGTONES","Sounds und Klingeltöne."],gaming:["GAMING","Alles rund um Games."],ankuendigungen:["ANKÜNDIGUNGEN","Neuigkeiten vom Owner."]};
-let group=JSON.parse(localStorage.getItem("creatorHubGroup")||"null");
-let messages=JSON.parse(localStorage.getItem("creatorHubMessages")||"[]"),currentChannel="allgemein";
-function save(){localStorage.setItem("creatorHubGroup",JSON.stringify(group));localStorage.setItem("creatorHubMessages",JSON.stringify(messages))}
-function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.classList.remove("show"),2600)}
-function showGate(){ $("#groupGate").classList.remove("hidden");$(".shell").classList.add("app-locked")}
-function enterGroup(){ $("#groupGate").classList.add("hidden");$(".shell").classList.remove("app-locked");$("#sidebarGroupName").textContent=group.name;$("#sidebarRole").textContent=group.role==="owner"?"Owner":"Mitglied";$("#ownerTag").classList.toggle("hidden",group.role!=="owner");$("#settingsRole").textContent=group.role==="owner"?"OWNER":"MITGLIED";$("#groupCodeButton").classList.toggle("hidden",group.role!=="owner");$("#settingsNav").classList.toggle("hidden",group.role!=="owner");$("#groupNameInput").value=group.name;$("#currentCode").textContent=group.code||"— —";renderMessages()}
-function setChannel(c){currentChannel=c;$$(".channel").forEach(b=>b.classList.toggle("active",b.dataset.channel===c));$("#pageTitle").textContent="# "+c;$("#channelEyebrow").textContent=channelInfo[c][0];$("#pageDescription").textContent=channelInfo[c][1];$("#chatView").classList.remove("hidden");$("#settingsView").classList.add("hidden");renderMessages()}
-function renderMessages(){const list=$("#messageList");list.innerHTML="";const rows=messages.filter(m=>m.groupId===group.id&&m.channel===currentChannel);if(!rows.length){list.innerHTML='<div class="system-message">Noch ist es ruhig hier. Starte die Unterhaltung.</div>';return}rows.forEach(m=>{const el=document.createElement("article");el.className="message";const av=document.createElement("div");av.className="message-avatar";av.textContent=m.name.slice(0,2).toUpperCase();const body=document.createElement("div"),meta=document.createElement("div");meta.className="message-meta";const n=document.createElement("strong"),tm=document.createElement("time"),p=document.createElement("p");n.textContent=m.name;tm.textContent=m.time;p.textContent=m.text;meta.append(n,tm);body.append(meta,p);el.append(av,body);list.append(el)})}
-function openSettings(){if(group.role!=="owner"){toast("Nur der Owner kann die Gruppeneinstellungen öffnen.");return}$("#chatView").classList.add("hidden");$("#settingsView").classList.remove("hidden");$("#pageTitle").textContent="Gruppeneinstellungen";$("#pageDescription").textContent="Verwalte deine Gruppe.";$("#channelEyebrow").textContent="GROUP CONTROL"}
-function makeCode(){return String(Math.floor(Math.random()*90)+10)}
-$("#createGroup").addEventListener("click",()=>{const name=prompt("Wie soll deine Gruppe heißen?","Meine Creator-Gruppe");if(!name||!name.trim())return;group={id:"g"+Date.now(),name:name.trim(),role:"owner",code:makeCode()};save();enterGroup();openSettings();$("#modalCode").textContent=group.code;$("#codeModal").classList.remove("hidden");toast("Deine Gruppe wurde erstellt.")});
-$("#joinForm").addEventListener("submit",e=>{e.preventDefault();const code=$("#joinCode").value.trim();const stored=JSON.parse(localStorage.getItem("creatorHubGroup")||"null");if(!stored||stored.code!==code){toast("Code nicht gefunden. In dieser Vorschau muss die Gruppe auf diesem Gerät erstellt worden sein.");return}group={...stored,role:"member"};enterGroup();toast("Gruppe beigetreten.")});
-$("#channelList").addEventListener("click",e=>{const b=e.target.closest("[data-channel]");if(b)setChannel(b.dataset.channel)});
-$("#messageForm").addEventListener("submit",e=>{e.preventDefault();const input=$("#messageInput"),value=input.value.trim();if(!value)return;messages.push({groupId:group.id,channel:currentChannel,name:"Du",text:value,time:new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})});save();input.value="";renderMessages()});
-$("#settingsNav").addEventListener("click",openSettings);$("#openSettings").addEventListener("click",openSettings);
-$("#saveGroupName").addEventListener("click",()=>{const name=$("#groupNameInput").value.trim();if(!name)return toast("Bitte einen Gruppennamen eingeben.");group.name=name;save();$("#sidebarGroupName").textContent=name;toast("Gruppenname gespeichert.")});
-function showCode(){if(group.role!=="owner")return toast("Nur der Owner kann einen Code erstellen.");$("#modalCode").textContent=group.code;$("#codeModal").classList.remove("hidden")}
-$("#generateCode").addEventListener("click",()=>{if(group.role!=="owner")return;group.code=makeCode();save();$("#currentCode").textContent=group.code;$("#modalCode").textContent=group.code;$("#codeModal").classList.remove("hidden")});
-$("#groupCodeButton").addEventListener("click",showCode);$("#closeCodeModal").addEventListener("click",()=>$("#codeModal").classList.add("hidden"));$("#codeModal").addEventListener("click",e=>{if(e.target.id==="codeModal")e.currentTarget.classList.add("hidden")});
-$("#copyCode").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(group.code);toast("Gruppencode kopiert.")}catch{toast("Code: "+group.code)}});
-$("#leaveGroup").addEventListener("click",()=>{group=null;showGate();$("#joinCode").value="";toast("Du hast die Gruppe verlassen.")});
-$("#profileButton").addEventListener("click",()=>toast(group?(group.role==="owner"?"Du bist Owner dieser Gruppe.":"Du bist Mitglied dieser Gruppe."):"Bitte tritt einer Gruppe bei."));
+(() => {
+"use strict";
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+const channelInfo = {
+  allgemein:["ALLGEMEIN","Der Treffpunkt für deine Gruppe."],
+  ideen:["VIDEO-IDEEN","Sammelt Themen für kommende Videos."],
+  wallpaper:["WALLPAPERS","Teilt Hintergründe und Wallpaper."],
+  sounds:["SOUNDS & RINGTONES","Sounds und Klingeltöne."],
+  gaming:["GAMING","Alles rund um Games."],
+  ankuendigungen:["ANKÜNDIGUNGEN","Neuigkeiten vom Owner."]
+};
+function readStore(key, fallback) {
+  try { const value=localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
+  catch { return fallback; }
+}
+let group=readStore("creatorHubGroup",null);
+let messages=readStore("creatorHubMessages",[]);
+if(!Array.isArray(messages)) messages=[];
+let currentChannel="allgemein";
+let toastTimer;
+function save(){
+  try { localStorage.setItem("creatorHubGroup",JSON.stringify(group)); localStorage.setItem("creatorHubMessages",JSON.stringify(messages)); }
+  catch { toast("Der Browser kann Daten gerade nicht speichern."); }
+}
+function toast(message){
+  const el=$("#toast"); if(!el)return;
+  el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove("show"),2800);
+}
+function makeCode(){return String(Math.floor(Math.random()*90)+10);}
+function showGate(){
+  $("#groupGate").classList.remove("hidden");
+  $(".shell").classList.add("app-locked");
+  $("#ownerSetupForm").classList.add("hidden");
+  $("#createGroup").classList.remove("hidden");
+}
+function enterGroup(){
+  if(!group)return showGate();
+  $("#groupGate").classList.add("hidden");$(".shell").classList.remove("app-locked");
+  $("#sidebarGroupName").textContent=group.name;
+  $("#sidebarRole").textContent=group.role==="owner"?"Owner":"Mitglied";
+  $("#ownerTag").classList.toggle("hidden",group.role!=="owner");
+  $("#settingsRole").textContent=group.role==="owner"?"OWNER":"MITGLIED";
+  $("#groupCodeButton").classList.toggle("hidden",group.role!=="owner");
+  $("#settingsNav").classList.toggle("hidden",group.role!=="owner");
+  $("#groupNameInput").value=group.name;
+  $("#currentCode").textContent=group.code||"— —";
+  renderMessages();
+}
+function renderMessages(){
+  const list=$("#messageList");list.replaceChildren();
+  const rows=messages.filter(m=>m.groupId===group.id&&m.channel===currentChannel);
+  if(!rows.length){list.innerHTML='<div class="system-message">Noch ist es ruhig hier. Starte die Unterhaltung.</div>';return;}
+  rows.forEach(m=>{
+    const el=document.createElement("article");el.className="message";
+    const av=document.createElement("div");av.className="message-avatar";av.textContent=String(m.name||"Du").slice(0,2).toUpperCase();
+    const body=document.createElement("div"),meta=document.createElement("div");meta.className="message-meta";
+    const name=document.createElement("strong"),time=document.createElement("time"),p=document.createElement("p");
+    name.textContent=m.name||"Mitglied";time.textContent=m.time||"";p.textContent=m.text||"";
+    meta.append(name,time);body.append(meta,p);el.append(av,body);list.append(el);
+  });
+}
+function setChannel(channel){
+  if(!channelInfo[channel])return;
+  currentChannel=channel;
+  $$(".channel").forEach(button=>button.classList.toggle("active",button.dataset.channel===channel));
+  $("#pageTitle").textContent="# "+channel;
+  $("#channelEyebrow").textContent=channelInfo[channel][0];
+  $("#pageDescription").textContent=channelInfo[channel][1];
+  $("#chatView").classList.remove("hidden");$("#settingsView").classList.add("hidden");
+  renderMessages();
+}
+function openSettings(){
+  if(!group||group.role!=="owner"){toast("Nur der Owner kann die Gruppeneinstellungen öffnen.");return;}
+  $("#chatView").classList.add("hidden");$("#settingsView").classList.remove("hidden");
+  $("#pageTitle").textContent="Gruppeneinstellungen";
+  $("#pageDescription").textContent="Verwalte deine Gruppe.";
+  $("#channelEyebrow").textContent="GROUP CONTROL";
+  $("#groupNameInput").value=group.name;
+  $("#currentCode").textContent=group.code;
+}
+function showCode(){
+  if(!group||group.role!=="owner"){toast("Nur der Owner kann den Code anzeigen.");return;}
+  $("#modalCode").textContent=group.code;$("#codeModal").classList.remove("hidden");
+}
+$("#createGroup").addEventListener("click",()=>{
+  $("#createGroup").classList.add("hidden");
+  $("#ownerSetupForm").classList.remove("hidden");
+  $("#ownerGroupName").focus();
+});
+$("#cancelOwnerSetup").addEventListener("click",()=>{
+  $("#ownerSetupForm").classList.add("hidden");$("#createGroup").classList.remove("hidden");
+});
+$("#ownerSetupForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const name=$("#ownerGroupName").value.trim();
+  if(!name){toast("Bitte gib deiner Gruppe einen Namen.");return;}
+  group={id:"g"+Date.now(),name,role:"owner",code:makeCode()};
+  save();$("#ownerSetupForm").reset();enterGroup();openSettings();
+  $("#modalCode").textContent=group.code;$("#codeModal").classList.remove("hidden");
+  toast("Deine Gruppe wurde erstellt!");
+});
+$("#joinForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const code=$("#joinCode").value.trim();
+  const stored=readStore("creatorHubGroup",null);
+  if(!/^\d{2}$/.test(code)){toast("Bitte gib genau zwei Ziffern ein.");return;}
+  if(!stored||stored.code!==code){toast("Code nicht gefunden. In dieser Vorschau muss die Gruppe auf diesem Gerät erstellt worden sein.");return;}
+  group={...stored,role:"member"};enterGroup();toast("Gruppe beigetreten!");
+});
+$("#channelList").addEventListener("click",event=>{
+  const button=event.target.closest("[data-channel]");
+  if(button)setChannel(button.dataset.channel);
+});
+$("#messageForm").addEventListener("submit",event=>{
+  event.preventDefault();if(!group)return;
+  const input=$("#messageInput"),value=input.value.trim();if(!value)return;
+  messages.push({groupId:group.id,channel:currentChannel,name:"Du",text:value,time:new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})});
+  save();input.value="";renderMessages();
+});
+$("#settingsNav").addEventListener("click",openSettings);
+$("#openSettings").addEventListener("click",openSettings);
+$("#saveGroupName").addEventListener("click",()=>{
+  if(!group||group.role!=="owner")return toast("Nur der Owner darf das ändern.");
+  const name=$("#groupNameInput").value.trim();if(!name)return toast("Bitte einen Gruppennamen eingeben.");
+  group.name=name;save();$("#sidebarGroupName").textContent=name;toast("Gruppenname gespeichert.");
+});
+$("#generateCode").addEventListener("click",()=>{
+  if(!group||group.role!=="owner")return toast("Nur der Owner kann einen Code erstellen.");
+  group.code=makeCode();save();$("#currentCode").textContent=group.code;showCode();toast("Neuer Beitrittscode erstellt.");
+});
+$("#groupCodeButton").addEventListener("click",showCode);
+$("#closeCodeModal").addEventListener("click",()=>$("#codeModal").classList.add("hidden"));
+$("#codeModal").addEventListener("click",event=>{if(event.target.id==="codeModal")event.currentTarget.classList.add("hidden");});
+$("#copyCode").addEventListener("click",async()=>{
+  if(!group)return;
+  try{await navigator.clipboard.writeText(group.code);toast("Gruppencode kopiert.");}
+  catch{toast("Dein Gruppencode lautet: "+group.code);}
+});
+$("#leaveGroup").addEventListener("click",()=>{
+  if(!group)return;
+  if(group.role==="owner"){
+    const confirmed=window.confirm("Möchtest du die Gruppe auf diesem Gerät wirklich verlassen? Die lokale Gruppe bleibt gespeichert.");
+    if(!confirmed)return;
+  }
+  group=null;showGate();$("#joinCode").value="";toast("Du hast die Gruppe verlassen.");
+});
+$("#profileButton").addEventListener("click",()=>{
+  toast(group?(group.role==="owner"?"Du bist Owner dieser Gruppe.":"Du bist Mitglied dieser Gruppe."):"Bitte tritt einer Gruppe bei.");
+});
 if(group)enterGroup();else showGate();
+})();
