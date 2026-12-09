@@ -84,6 +84,50 @@ function showCode(){
   if(!group||group.role!=="owner"){toast("Nur der Owner kann den Code anzeigen.");return;}
   $("#modalCode").textContent=group.code;$("#codeModal").classList.remove("hidden");
 }
+
+$("#addMenuButton").addEventListener("click",()=>{
+  const menu=$("#addMenu"),open=menu.classList.toggle("hidden")===false;
+  $("#addMenuButton").setAttribute("aria-expanded",String(open));
+});
+document.addEventListener("click",event=>{
+  if(!event.target.closest(".add-menu-wrap")){
+    $("#addMenu").classList.add("hidden");
+    $("#addMenuButton").setAttribute("aria-expanded","false");
+  }
+});
+$("#addContactAction").addEventListener("click",()=>{
+  $("#addMenu").classList.add("hidden");$("#addMenuButton").setAttribute("aria-expanded","false");
+  $("#addContactModal").classList.remove("hidden");$("#contactCodeInput").focus();
+});
+$("#newGroupAction").addEventListener("click",()=>{
+  $("#addMenu").classList.add("hidden");$("#addMenuButton").setAttribute("aria-expanded","false");
+  $("#newGroupModal").classList.remove("hidden");$("#newGroupNameInput").focus();
+});
+$("#closeContactModal").addEventListener("click",()=>$("#addContactModal").classList.add("hidden"));
+$("#closeNewGroupModal").addEventListener("click",()=>$("#newGroupModal").classList.add("hidden"));
+$("#addContactModal").addEventListener("click",event=>{if(event.target.id==="addContactModal")event.currentTarget.classList.add("hidden");});
+$("#newGroupModal").addEventListener("click",event=>{if(event.target.id==="newGroupModal")event.currentTarget.classList.add("hidden");});
+$("#addContactForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const code=$("#contactCodeInput").value.trim();
+  const stored=readStore("creatorHubGroup",null);
+  if(!/^\\d{2}$/.test(code)){toast("Bitte gib genau zwei Ziffern ein.");return;}
+  if(!stored||stored.code!==code){toast("Gruppe nicht gefunden. In dieser Vorschau sind Codes nur auf diesem Gerät verfügbar.");return;}
+  group={...stored,role:"member"};enterGroup();$("#addContactModal").classList.add("hidden");$("#contactCodeInput").value="";
+  toast("Du bist der Gruppe beigetreten!");
+});
+$("#newGroupForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const name=$("#newGroupNameInput").value.trim(),code=$("#newGroupCodeInput").value.trim();
+  if(!name){toast("Bitte gib einen Gruppennamen ein.");return;}
+  if(!/^\\d{2}$/.test(code)){toast("Der Code muss aus genau zwei Ziffern bestehen.");return;}
+  const existing=readStore("creatorHubGroup",null);
+  if(existing&&existing.code===code&&existing.id!==group?.id){toast("Dieser Code wird bereits verwendet. Bitte wähle einen anderen.");return;}
+  group={id:"g"+Date.now(),name,role:"owner",code};
+  save();$("#newGroupForm").reset();$("#newGroupModal").classList.add("hidden");enterGroup();openSettings();
+  toast("Deine neue Gruppe wurde erstellt!");
+});
+
 $("#createGroup").addEventListener("click",()=>{
   $("#createGroup").classList.add("hidden");
   $("#ownerSetupForm").classList.remove("hidden");
