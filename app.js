@@ -30,10 +30,15 @@ function toast(message){
 }
 function makeCode(){return String(Math.floor(Math.random()*90)+10);}
 function showGate(){
-  $("#groupGate").classList.remove("hidden");
-  $(".shell").classList.add("app-locked");
-  $("#ownerSetupForm").classList.add("hidden");
-  $("#createGroup").classList.remove("hidden");
+  // Keep the main interface clickable even before the first group exists.
+  // Group creation and joining are opened from the sidebar plus button.
+  $("#groupGate").classList.add("hidden");
+  $(".shell").classList.remove("app-locked");
+  $("#sidebarGroupName").textContent="Noch keine Gruppe";
+  $("#sidebarRole").textContent="Gruppe hinzufügen";
+  $("#ownerTag").classList.add("hidden");
+  $("#groupCodeButton").classList.add("hidden");
+  $("#settingsNav").classList.add("hidden");
 }
 function enterGroup(){
   if(!group)return showGate();
@@ -62,6 +67,7 @@ function renderMessages(){
   });
 }
 function setChannel(channel){
+  if(!group){toast("Füge zuerst über ＋ eine Gruppe hinzu.");return;}
   if(!channelInfo[channel])return;
   currentChannel=channel;
   $$(".channel").forEach(button=>button.classList.toggle("active",button.dataset.channel===channel));
@@ -158,7 +164,7 @@ $("#channelList").addEventListener("click",event=>{
   if(button)setChannel(button.dataset.channel);
 });
 $("#messageForm").addEventListener("submit",event=>{
-  event.preventDefault();if(!group)return;
+  event.preventDefault();if(!group){toast("Füge zuerst eine Gruppe hinzu.");return;}
   const input=$("#messageInput"),value=input.value.trim();if(!value)return;
   messages.push({groupId:group.id,channel:currentChannel,name:"Du",text:value,time:new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})});
   save();input.value="";renderMessages();
